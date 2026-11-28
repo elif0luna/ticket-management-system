@@ -1,0 +1,24 @@
+{
+    "configurations": [
+        {
+            "type": "java",
+            "name": "Spring Boot-SupportTicketSystemApplication<support-ticket-system>",
+            "request": "launch",
+            "cwd": "${workspaceFolder}",
+            "mainClass": "com.elif0luna.supportticket.ticket.SupportTicketSystemApplication",
+            "projectName": "support-ticket-system",
+            "args": "",
+            "envFile": "${workspaceFolder}/.env"
+        },
+        {
+            "type": "java",
+            "name": "Spring Boot-SupportTicketSystemApplication<support-ticket-system>",
+            "request": "launch",
+            "cwd": "${workspaceFolder}",
+            "mainClass": "com.elif0luna.supportticket.SupportTicketSystemApplication",
+            "projectName": "support-ticket-system",
+            "args": "",
+            "envFile": "${workspaceFolder}/.env"
+        }
+    ]
+}
