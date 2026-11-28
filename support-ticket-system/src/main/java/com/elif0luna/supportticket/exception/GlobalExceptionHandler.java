@@ -11,8 +11,6 @@ import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import com.elif0luna.supportticket.response.ApiResponse;
 import com.elif0luna.supportticket.util.ResponseUtils;
-import com.elif0luna.supportticket.exception.UserAlreadyExistsException;
-import com.elif0luna.supportticket.exception.UserNotFoundException;
 
 
 @RestControllerAdvice 
@@ -32,6 +30,16 @@ public class GlobalExceptionHandler {
 	
 	@ExceptionHandler(UserNotFoundException.class)
 	public ResponseEntity<ApiResponse<Void>> handleUserNotFoundException(UserNotFoundException exception){		
+		return ResponseUtils.getResponse(HttpStatus.NOT_FOUND, exception.getMessage(), null);
+	}
+
+    @ExceptionHandler (CategoryAlreadyExistsException.class)
+    public ResponseEntity<ApiResponse<Void>> handleCategoryAlreadyExistsException(CategoryAlreadyExistsException exception){
+        return ResponseUtils.getResponse(HttpStatus.CONFLICT, exception.getMessage(), null);
+    }
+
+    @ExceptionHandler(CategoryNotFoundException.class)
+	public ResponseEntity<ApiResponse<Void>> handleCategoryNotFoundException(CategoryNotFoundException exception){		
 		return ResponseUtils.getResponse(HttpStatus.NOT_FOUND, exception.getMessage(), null);
 	}
 	

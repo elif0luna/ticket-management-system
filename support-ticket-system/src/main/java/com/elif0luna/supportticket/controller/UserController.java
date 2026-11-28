@@ -12,12 +12,13 @@ import org.springframework.http.ResponseEntity;
 import com.elif0luna.supportticket.response.ApiResponse;
 import com.elif0luna.supportticket.dto.user.CreateUserRequest;
 import com.elif0luna.supportticket.dto.user.UpdateUserRequest;
+import com.elif0luna.supportticket.dto.user.UpdateUserStatusRequest;
 import com.elif0luna.supportticket.dto.user.UserResponse;
 import com.elif0luna.supportticket.service.UserService;
 import org.springframework.http.HttpStatus;
-import org.springframework.http.ResponseEntity;
 import jakarta.validation.Valid;
 import java.util.List;
+import com.elif0luna.supportticket.util.ResponseUtils;
 
 @RestController
 @RequestMapping("/users")
@@ -30,48 +31,25 @@ public class UserController {
     }
     @PostMapping
     public ResponseEntity<ApiResponse<UserResponse>> createUser(@Valid @RequestBody CreateUserRequest request){
-        UserResponse user = userService.createUser(request);
-        return ResponseEntity
-                .status(HttpStatus.CREATED)
-                .body(new ApiResponse<>(201, "User created successfully", user));
+        return ResponseUtils.getResponse(HttpStatus.CREATED, "User created successfully", userService.createUser(request));
     }
 
     @GetMapping
     public ResponseEntity<ApiResponse<List<UserResponse>>> getAllUsers(){
-        List<UserResponse> response = userService.getAllUsers();
-        return ResponseEntity.ok(
-                new ApiResponse<>(
-                        200,
-                        "Users retrieved successfully",
-                        response));
+        return ResponseUtils.getResponse(HttpStatus.OK, "Users retrieved successfully", userService.getAllUsers());
     }
 
     @GetMapping("/{id}")
     public ResponseEntity<ApiResponse<UserResponse>> getUserById(@PathVariable Long id){
-        UserResponse response = userService.getUserById(id);
-        return ResponseEntity.ok(
-                new ApiResponse<>(
-                        200,
-                        "User retrieved successfully",
-                        response));
+        return ResponseUtils.getResponse(HttpStatus.OK, "Users fetched successfully",userService.getUserById(id));
     }
 
     @PutMapping("/{id}")
     public ResponseEntity<ApiResponse<UserResponse>> updateUser(@RequestBody UpdateUserRequest request, @PathVariable Long id){
-        UserResponse response = userService.updateUser(id, request);
-        return ResponseEntity.ok(
-                new ApiResponse<>(
-                        200,
-                        "User updated successfully",
-                        response));
+        return ResponseUtils.getResponse(HttpStatus.OK, "User updated successfully", userService.updateUser(id,request));
     }
     @PatchMapping("/{id}/status")
     public ResponseEntity<ApiResponse<UserResponse>> updateUserStatus(@RequestBody UpdateUserStatusRequest request, @PathVariable Long id){
-        UserResponse response = userService.updateUserStatus(id, request);
-        return ResponseEntity.ok(
-                new ApiResponse<>(
-                        200,
-                        "User updated successfully",
-                        response));
+        return ResponseUtils.getResponse(HttpStatus.OK, "User status updated successfully", userService.updateUserStatus(id,request));
     }
 }

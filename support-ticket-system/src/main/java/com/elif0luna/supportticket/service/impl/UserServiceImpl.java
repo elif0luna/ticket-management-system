@@ -33,65 +33,39 @@ public class UserServiceImpl implements UserService{
     
     @Override
     public UserResponse createUser(CreateUserRequest request) {
-        if (userRepository.existsByEmail(request.getEmail())){
-            throw new UserAlreadyExistsException("User with email " + request.getEmail() + " already exists");
-        }
-        User user = new User();
-        user.setFirstName(request.getFirstName());
-        user.setLastName(request.getLastName());
-        user.setEmail(request.getEmail());
-        user.setPassword(request.getPassword());
-        user.setDepartment(request.getDepartment());
-        user.setRole(request.getRole());
-        user.setStatus(UserStatus.ACTIVE);
-        User savedUser = userRepository.save(user);
-        return mapToResponse(savedUser);
+        if(userRepository.existsByEmail(request.getEmail())) {
+			throw new UserAlreadyExistsException("User is already exist with this email "+request.getEmail());
+		}
+		User user = userMapper.toEntity(request);
+		User savedUser = userRepository.save(user);
+		return userMapper.toResponse(savedUser);
     }
     
     @Override
     public List<UserResponse> getAllUsers() {
-        return userRepository.findAll().stream().map(this::mapToResponse).toList();
+        return userRepository.findAll()
+			.stream()
+			.map(user -> userMapper.toResponse(user))
+			.toList();
     }
     @Override
     public UserResponse getUserById(Long id) {
-        User user = userRepository.findById(id).orElseThrow(() -> new UserNotFoundException("User not found with id: " + id));
-        return mapToResponse(user);
+        User user = findUserOrThrow(id);
+		return userMapper.toResponse(user);
     }
 
     @Override
-    public UserResponse updateUser(Long id, @Valid UpdateUserRequest request) {
-        User user = userRepository.findById(id).orElseThrow(() -> new UserNotFoundException("User not found with id: " + id));
-        user.setFirstName(request.getFirstName());
-        user.setLastName(request.getLastName());
-        user.setEmail(request.getEmail());
-        user.setRole(request.getRole());
-        user.setDepartment(request.getDepartment());
-        User updatedUser = userRepository.save(user);
-        return mapToResponse(updatedUser);
+    public UserResponse updateUser(Long id, UpdateUserRequest request) {
+        User user = findUserOrThrow(id);
+		userMapper.toEntity(user, request);
+		User updatedUser = userRepository.save(user);
+		return userMapper.toResponse(updatedUser);
     }
-
-    @Override
+    @Override 
     public UserResponse updateUserStatus(Long id, @Valid UpdateUserStatusRequest request) {
-        User user = userRepository.findById(id).orElseThrow(() -> new UserNotFoundException("User not found with id: " + id));
-        user.setStatus(request.getStatus());
-        User updatedUser = userRepository.save(user);
-        return mapToResponse(updatedUser);
+        User user = findUserOrThrow(id);
+		userMapper.toEntity(user, request);
+		User updatedUser = userRepository.save(user);
+		return userMapper.toResponse(updatedUser);
     }
-
-    private UserResponse mapToResponse(User user) {
-        UserResponse response = new UserResponse();
-        response.setId(user.getId());
-        response.setFirstName(user.getFirstName());
-        response.setLastName(user.getLastName());
-        response.setEmail(user.getEmail());
-        response.setDepartment(user.getDepartment());
-        response.setRole(user.getRole());
-        response.setStatus(user.getStatus());
-        response.setCreatedAt(user.getCreatedAt());
-        response.setUpdatedAt(user.getUpdatedAt());
-        return response;
-    }
-    
-    
-    
 }

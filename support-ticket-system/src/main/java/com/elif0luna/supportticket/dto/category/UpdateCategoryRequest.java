@@ -1,5 +1,18 @@
 package com.elif0luna.supportticket.dto.category;
 
-public class UpdateCategoryRequest {
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Size;
 
+public class UpdateCategoryRequest {
+@NotBlank(message="Category name is required")
+    @Size(max=100, message="Name must be less than 100 characters")
+    private String name;
+
+    public String getName() {
+        return name;
+    }
+
+    public void setName(String name) {
+        this.name = name;
+    }
 }
