@@ -7,7 +7,7 @@ import com.elif0luna.supportticket.response.ApiResponse;
 public final class ResponseUtils {
     private ResponseUtils(){}
 
-    public static <T> ResponseEntity<ApiResponse<T>> getResponse(HttpStatus httpStatus, String message, T data) {
-        return ResponseEntity.status(httpStatus).body(new ApiResponse<>(httpStatus.value(), message, data));
+    public static <T> ResponseEntity<ApiResponse<T>> getResponse(HttpStatus httpStatus, String message, T response) {
+        return ResponseEntity.status(httpStatus).body(new ApiResponse<>(httpStatus.value(), message, response));
     }
 }

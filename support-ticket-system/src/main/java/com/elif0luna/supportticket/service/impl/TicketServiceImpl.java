@@ -9,9 +9,7 @@ import com.elif0luna.supportticket.dto.ticket.CreateTicketRequest;
 import com.elif0luna.supportticket.dto.ticket.TicketResponse;
 import com.elif0luna.supportticket.dto.ticket.UpdateTicketStatusRequest;
 import com.elif0luna.supportticket.enums.TicketStatus;
-import com.elif0luna.supportticket.exception.CategoryNotFoundException;
-import com.elif0luna.supportticket.exception.TicketNotFoundExcecption;
-import com.elif0luna.supportticket.exception.UserNotFoundException;
+import com.elif0luna.supportticket.exception.ResourceNotFoundException;
 import com.elif0luna.supportticket.repository.TicketRepository;
 import com.elif0luna.supportticket.repository.UserRepository;
 import com.elif0luna.supportticket.repository.CategoryRepository;
@@ -21,30 +19,33 @@ import com.elif0luna.supportticket.model.Ticket;
 import com.elif0luna.supportticket.exception.InvalidTicketStatusException;
 import com.elif0luna.supportticket.exception.InvalidTicketAssignmentException;
 import com.elif0luna.supportticket.enums.UserRole;
+import com.elif0luna.supportticket.mapper.TicketMapper;
 
 @Service 
 public class TicketServiceImpl implements TicketService {
     private final TicketRepository ticketRepository;
     private final UserRepository userRepository;
     private final CategoryRepository categoryRepository;
+    private final TicketMapper ticketMapper;
 
     public TicketServiceImpl(TicketRepository ticketRepository, UserRepository userRepository,
-            CategoryRepository categoryRepository) {
+            CategoryRepository categoryRepository, TicketMapper ticketMapper) {
         this.ticketRepository = ticketRepository;
         this.userRepository = userRepository;
         this.categoryRepository = categoryRepository;
+        this.ticketMapper = ticketMapper;
     }
 
     private User findUserOrThrow(Long id){
-        return userRepository.findById(id).orElseThrow(() -> new UserNotFoundException("User not found with id: " + id));
+        return userRepository.findById(id).orElseThrow(() -> new ResourceNotFoundException("User not found with id: " + id));
     }
 
     private Category findCategoryOrThrow(Long id){
-        return categoryRepository.findById(id).orElseThrow(() -> new CategoryNotFoundException("Category not found with id: " + id));
+        return categoryRepository.findById(id).orElseThrow(() -> new ResourceNotFoundException("Category not found with id: " + id));
     }
 
     private Ticket findTicketOrThrow(Long id){
-        return ticketRepository.findById(id).orElseThrow(() -> new TicketNotFoundExcecption("Ticket not found with id: " + id));
+        return ticketRepository.findById(id).orElseThrow(() -> new ResourceNotFoundException("Ticket not found with id: " + id));
     }
 
     @Override
@@ -54,16 +55,10 @@ public class TicketServiceImpl implements TicketService {
         if(!category.getActive()){
             throw new IllegalArgumentException("Cannot create ticket in an inactive category: " + category.getName());
         }
-        Ticket ticket= new Ticket();
-        ticket.setTitle(request.getTitle());
-        ticket.setDescription(request.getDescription());
-        ticket.setPriority(request.getPriority());
-        ticket.setCatgory(category);
-        ticket.setCreatedBy(user);
-        ticket.setStatus(TicketStatus.OPEN);
+        Ticket ticket = ticketMapper.toEntity(request, category, user);
         ticket.setTicketNumber(generateTicketNumber());
         Ticket savedTicket= ticketRepository.save(ticket);
-        return mapToResponse(savedTicket); 
+        return ticketMapper.toResponse(savedTicket); 
     }
 
     private String generateTicketNumber() {
@@ -73,28 +68,28 @@ public class TicketServiceImpl implements TicketService {
 
     @Override
     public List<TicketResponse> getAllTickets() {
-        return ticketRepository.findAll().stream().map(this::mapToResponse).toList();
+        return ticketRepository.findAll().stream().map(ticketMapper::toResponse).toList();
     }
 
     @Override
     public TicketResponse getTicketById(Long id) {
         Ticket ticket = findTicketOrThrow(id);
-        return mapToResponse(ticket);
+        return ticketMapper.toResponse(ticket);
     }
 
     @Override
     public List<TicketResponse> getMyTickets(Long userId) {
         findUserOrThrow(userId);
-        return ticketRepository.findByCreatedById(userId).stream().map(this::mapToResponse).toList();
+        return ticketRepository.findByCreatedById(userId).stream().map(ticketMapper::toResponse).toList();
     }
 
     @Override
     public TicketResponse updateStatus(Long id, UpdateTicketStatusRequest request) {
         Ticket ticket = findTicketOrThrow(id);
-        validateStatusTransition(ticket.getStatus(), request.getStatus());
+        request.validateStatusTransition(ticket.getStatus());
         ticket.setStatus(request.getStatus());
         Ticket updatedTicket = ticketRepository.save(ticket);
-        return mapToResponse(updatedTicket);
+        return ticketMapper.toResponse(updatedTicket);
     }
 
     @Override
@@ -115,7 +110,7 @@ public class TicketServiceImpl implements TicketService {
             ticket.setStatus(TicketStatus.ASSIGNED);
         }
         Ticket updatedTicket = ticketRepository.save(ticket);
-        return mapToResponse(updatedTicket);
+        return ticketMapper.toResponse(updatedTicket);
     }
 
     @Override
@@ -131,50 +126,4 @@ public class TicketServiceImpl implements TicketService {
         ticketRepository.save(ticket);
     }
 
-    private void validateStatusTransition(TicketStatus current, TicketStatus next) {
-        if (current == TicketStatus.CLOSED) {
-            throw new InvalidTicketStatusException("Cannot change status of a closed ticket.");
-        }
-        if (current == TicketStatus.CANCELLED){
-            throw new InvalidTicketStatusException("Cannot change status of a cancelled ticket.");
-        }
-        if (current == TicketStatus.OPEN && next != TicketStatus.ASSIGNED && next != TicketStatus.CANCELLED) {
-            throw new InvalidTicketStatusException("Open ticket can only be assigned or cancelled.");
-        }
-        if (current == TicketStatus.ASSIGNED && next != TicketStatus.CANCELLED && next != TicketStatus.IN_PROGRESS) {
-            throw new InvalidTicketStatusException("Assigned ticket can only be moved to In Progress or Cancelled.");
-        }
-        if (current == TicketStatus.IN_PROGRESS && next != TicketStatus.WAITING_FOR_USER && next != TicketStatus.RESOLVED) {
-            throw new InvalidTicketStatusException("In Progress ticket can only be moved to Resolved or Waiting for User.");
-        }
-        if (current == TicketStatus.WAITING_FOR_USER && next != TicketStatus.IN_PROGRESS) {
-            throw new InvalidTicketStatusException("Waiting for User ticket can only be moved to In Progress");
-        }
-        if (current == TicketStatus.RESOLVED && next != TicketStatus.CLOSED && next != TicketStatus.IN_PROGRESS) {
-            throw new InvalidTicketStatusException("Resolved ticket can only be moved to Closed or In Progress.");
-        }
-    }
-
-    private TicketResponse mapToResponse(Ticket ticket) {
-        TicketResponse response = new TicketResponse();
-        response.setId(ticket.getId());
-        response.setTicketNumber(ticket.getTicketNumber());
-        response.setTitle(ticket.getTitle());
-        response.setDescription(ticket.getDescription());
-        response.setPriority(ticket.getPriority());
-        response.setStatus(ticket.getStatus());
-        response.setCategoryId(ticket.getCatgory().getId());
-        response.setCategoryName(ticket.getCatgory().getName());
-        response.setCreatedById(ticket.getCreatedBy().getId());
-        response.setCreatedByName(ticket.getCreatedBy().getFirstName()+" "+ticket.getCreatedBy().getLastName());
-        if (ticket.getAssignedTo() != null) {
-            response.setAssignedToId(ticket.getAssignedTo().getId());
-            response.setAssignedToName(ticket.getAssignedTo().getFirstName()+" "+ticket.getAssignedTo().getLastName());
-        }
-        response.setCreatedAt(ticket.getCreatedAt());
-        response.setUpdatedAt(ticket.getUpdatedAt());
-        return response;
-    }
-
-    
 }

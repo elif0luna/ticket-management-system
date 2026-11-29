@@ -7,7 +7,7 @@ import org.springframework.stereotype.Service;
 import com.elif0luna.supportticket.repository.CategoryRepository;
 import com.elif0luna.supportticket.exception.CategoryAlreadyExistsException;
 import com.elif0luna.supportticket.model.Category;
-import com.elif0luna.supportticket.exception.CategoryNotFoundException;
+import com.elif0luna.supportticket.exception.ResourceNotFoundException;
 import java.util.List;
 import com.elif0luna.supportticket.dto.category.UpdateCategoryRequest;
 import com.elif0luna.supportticket.dto.category.UpdateCategoryStatusRequest;
@@ -25,7 +25,7 @@ public class CategoryServiceImpl implements CategoryService {
     }
 
     private Category findCategoryOrThrow(Long id){
-        return categoryRepository.findById(id).orElseThrow(() -> new CategoryNotFoundException("Category not found with id: " + id));
+        return categoryRepository.findById(id).orElseThrow(() -> new ResourceNotFoundException("Category not found with id: " + id));
     }
 
     @Override
