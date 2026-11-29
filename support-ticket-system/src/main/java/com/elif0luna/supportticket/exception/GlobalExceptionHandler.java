@@ -23,42 +23,18 @@ public class GlobalExceptionHandler {
         exception.getBindingResult().getFieldErrors().forEach(error -> errors.put(error.getField(), error.getDefaultMessage()));
         return ResponseUtils.getResponse(HttpStatus.BAD_REQUEST, "Validation failed", errors);
     }
-    @ExceptionHandler(UserAlreadyExistsException.class)
-	public ResponseEntity<ApiResponse<Void>> handleUserAlreadyExistException(UserAlreadyExistsException exception){
+    @ExceptionHandler({UserAlreadyExistsException.class, CategoryAlreadyExistsException.class})
+	public ResponseEntity<ApiResponse<Void>> handleUserAlreadyExistException(RuntimeException exception){
 		return ResponseUtils.getResponse(HttpStatus.CONFLICT, exception.getMessage(), null);
 	}
 	
-	@ExceptionHandler(UserNotFoundException.class)
-	public ResponseEntity<ApiResponse<Void>> handleUserNotFoundException(UserNotFoundException exception){		
+	@ExceptionHandler(ResourceNotFoundException.class)
+	public ResponseEntity<ApiResponse<Void>> handleUserNotFoundException(ResourceNotFoundException exception){		
 		return ResponseUtils.getResponse(HttpStatus.NOT_FOUND, exception.getMessage(), null);
 	}
 
-    @ExceptionHandler (CategoryAlreadyExistsException.class)
-    public ResponseEntity<ApiResponse<Void>> handleCategoryAlreadyExistsException(CategoryAlreadyExistsException exception){
-        return ResponseUtils.getResponse(HttpStatus.CONFLICT, exception.getMessage(), null);
-    }
-
-    @ExceptionHandler(CategoryNotFoundException.class)
-	public ResponseEntity<ApiResponse<Void>> handleCategoryNotFoundException(CategoryNotFoundException exception){		
-		return ResponseUtils.getResponse(HttpStatus.NOT_FOUND, exception.getMessage(), null);
-	}
-	@ExceptionHandler (InvalidTicketStatusException.class)
-	public ResponseEntity<ApiResponse<Void>> handleInvalidTicketStatusException(InvalidTicketStatusException exception){		
-		return ResponseUtils.getResponse(HttpStatus.BAD_REQUEST, exception.getMessage(), null);
-	}
-
-	@ExceptionHandler (TicketNotFoundExcecption.class)
-	public ResponseEntity<ApiResponse<Void>> handleTicketNotFoundException(TicketNotFoundExcecption exception){		
-		return ResponseUtils.getResponse(HttpStatus.NOT_FOUND, exception.getMessage(), null);
-	}
-
-	@ExceptionHandler (InvalidTicketAssignmentException.class)
-	public ResponseEntity<ApiResponse<Void>> handleInvalidTicketAssignmentException(InvalidTicketAssignmentException exception){		
-		return ResponseUtils.getResponse(HttpStatus.BAD_REQUEST, exception.getMessage(), null);
-	}
-
-	@ExceptionHandler (IllegalArgumentException.class)
-	public ResponseEntity<ApiResponse<Void>> handleIllegalArgumentException(IllegalArgumentException exception){
+	@ExceptionHandler ({InvalidTicketStatusException.class, InvalidTicketAssignmentException.class, InvalidCommentVisibilityException.class, IllegalArgumentException.class})
+	public ResponseEntity<ApiResponse<Void>> handleBadRequestException(RuntimeException exception){		
 		return ResponseUtils.getResponse(HttpStatus.BAD_REQUEST, exception.getMessage(), null);
 	}
 	
