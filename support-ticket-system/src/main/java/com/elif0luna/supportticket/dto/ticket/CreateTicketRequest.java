@@ -21,9 +21,6 @@ public class CreateTicketRequest {
     @NotNull(message = "Category is required")
     private Long categoryId;
 
-    @NotNull(message = "Created by user is required")
-    private Long createdById;
-
     public String getTitle() {
         return title;
     }
@@ -56,11 +53,4 @@ public class CreateTicketRequest {
         this.categoryId = categoryId;
     }
 
-    public Long getCreatedById() {
-        return createdById;
-    }
-
-    public void setCreatedById(Long createdById) {
-        this.createdById = createdById;
-    }
 }

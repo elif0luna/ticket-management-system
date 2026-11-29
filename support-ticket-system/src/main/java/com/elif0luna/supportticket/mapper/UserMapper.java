@@ -19,6 +19,7 @@ public class UserMapper {
 		response.setEmail(user.getEmail());
 		response.setRole(user.getRole());
 		response.setStatus(user.getStatus());
+		response.setEmailVerified(user.isEmailVerified());
 		response.setDepartment(user.getDepartment());
 		response.setCreatedAt(user.getCreatedAt());
 		response.setUpdatedAt(user.getUpdatedAt());
@@ -27,23 +28,23 @@ public class UserMapper {
 	
 	public User toEntity(CreateUserRequest request) {
 		User user = new User();
-		user.setFirstName(request.getFirstName());
-		user.setLastName(request.getLastName());
+		user.setFirstName(request.getFirstName().trim());
+		user.setLastName(request.getLastName().trim());
 		user.setEmail(request.getEmail());
-		user.setPassword(request.getPassword());
-		user.setDepartment(request.getDepartment());
+		user.setDepartment(request.getDepartment().trim());
 		user.setRole(request.getRole());
 		user.setStatus(UserStatus.ACTIVE);
+		user.setEmailVerified(false);
 		return user;
 	}
 	
 	
 	public void toEntity(User user, UpdateUserRequest request) {
-		user.setFirstName(request.getFirstName());
-		user.setLastName(request.getLastName());
+		user.setFirstName(request.getFirstName().trim());
+		user.setLastName(request.getLastName().trim());
 		user.setEmail(request.getEmail());
 		user.setRole(request.getRole());
-		user.setDepartment(request.getDepartment());
+		user.setDepartment(request.getDepartment().trim());
 	}
 	
 	public void toEntity(User user, UpdateUserStatusRequest request) {

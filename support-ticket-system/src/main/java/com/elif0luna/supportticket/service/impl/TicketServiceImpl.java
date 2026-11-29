@@ -20,20 +20,30 @@ import com.elif0luna.supportticket.exception.InvalidTicketStatusException;
 import com.elif0luna.supportticket.exception.InvalidTicketAssignmentException;
 import com.elif0luna.supportticket.enums.UserRole;
 import com.elif0luna.supportticket.mapper.TicketMapper;
+import com.elif0luna.supportticket.security.CurrentUser;
+import com.elif0luna.supportticket.security.CurrentUserProvider;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.security.access.AccessDeniedException;
+import org.springframework.transaction.annotation.Transactional;
 
 @Service 
+@Transactional(readOnly = true)
 public class TicketServiceImpl implements TicketService {
+    private static final Logger logger = LoggerFactory.getLogger(TicketServiceImpl.class);
     private final TicketRepository ticketRepository;
     private final UserRepository userRepository;
     private final CategoryRepository categoryRepository;
     private final TicketMapper ticketMapper;
+    private final CurrentUserProvider currentUserProvider;
 
     public TicketServiceImpl(TicketRepository ticketRepository, UserRepository userRepository,
-            CategoryRepository categoryRepository, TicketMapper ticketMapper) {
+            CategoryRepository categoryRepository, TicketMapper ticketMapper, CurrentUserProvider currentUserProvider) {
         this.ticketRepository = ticketRepository;
         this.userRepository = userRepository;
         this.categoryRepository = categoryRepository;
         this.ticketMapper = ticketMapper;
+        this.currentUserProvider = currentUserProvider;
     }
 
     private User findUserOrThrow(Long id){
@@ -49,15 +59,23 @@ public class TicketServiceImpl implements TicketService {
     }
 
     @Override
+    @Transactional
     public TicketResponse createTicket(CreateTicketRequest request) {
-        User user = findUserOrThrow(request.getCreatedById());
+        CurrentUser actor = currentUserProvider.get();
+        if (actor.role() != UserRole.EMPLOYEE && actor.role() != UserRole.ADMIN) {
+            throw new AccessDeniedException("Only employees and admins can create tickets.");
+        }
+        User user = findUserOrThrow(actor.id());
         Category category = findCategoryOrThrow(request.getCategoryId());
         if(!category.getActive()){
             throw new IllegalArgumentException("Cannot create ticket in an inactive category: " + category.getName());
         }
+        request.setTitle(request.getTitle().trim());
+        request.setDescription(request.getDescription().trim());
         Ticket ticket = ticketMapper.toEntity(request, category, user);
         ticket.setTicketNumber(generateTicketNumber());
         Ticket savedTicket= ticketRepository.save(ticket);
+        logger.info("TICKET_CREATED ticketId={} actorId={}", savedTicket.getId(), actor.id());
         return ticketMapper.toResponse(savedTicket); 
     }
 
@@ -68,33 +86,43 @@ public class TicketServiceImpl implements TicketService {
 
     @Override
     public List<TicketResponse> getAllTickets() {
-        return ticketRepository.findAll().stream().map(ticketMapper::toResponse).toList();
+        CurrentUser actor = currentUserProvider.get();
+        return visibleTickets(actor).stream().map(ticketMapper::toResponse).toList();
     }
 
     @Override
     public TicketResponse getTicketById(Long id) {
-        Ticket ticket = findTicketOrThrow(id);
-        return ticketMapper.toResponse(ticket);
+        return ticketMapper.toResponse(findAccessibleTicket(id, currentUserProvider.get()));
     }
 
     @Override
-    public List<TicketResponse> getMyTickets(Long userId) {
-        findUserOrThrow(userId);
-        return ticketRepository.findByCreatedById(userId).stream().map(ticketMapper::toResponse).toList();
+    public List<TicketResponse> getMyTickets() {
+        return getAllTickets();
     }
 
     @Override
+    @Transactional
     public TicketResponse updateStatus(Long id, UpdateTicketStatusRequest request) {
-        Ticket ticket = findTicketOrThrow(id);
+        CurrentUser actor = currentUserProvider.get();
+        Ticket ticket = findAccessibleTicket(id, actor);
+        if (actor.role() != UserRole.ADMIN && actor.role() != UserRole.SUPPORT) {
+            throw new AccessDeniedException("You cannot update this ticket.");
+        }
         request.validateStatusTransition(ticket.getStatus());
         ticket.setStatus(request.getStatus());
         Ticket updatedTicket = ticketRepository.save(ticket);
+        logger.info("TICKET_STATUS_CHANGED ticketId={} actorId={} status={}", id, actor.id(), request.getStatus());
         return ticketMapper.toResponse(updatedTicket);
     }
 
     @Override
+    @Transactional
     public TicketResponse assignTicket(Long id, AssignTicketRequest request) {
-        Ticket ticket = findTicketOrThrow(id);
+        CurrentUser actor = currentUserProvider.get();
+        Ticket ticket = findAccessibleTicket(id, actor);
+        if (actor.role() != UserRole.ADMIN && actor.role() != UserRole.SUPPORT) {
+            throw new AccessDeniedException("You cannot assign this ticket.");
+        }
         User supportUser = findUserOrThrow(request.getSupportUserId());
         if (supportUser.getRole() != UserRole.SUPPORT) {
             throw new InvalidTicketAssignmentException("User with id " + supportUser.getId() + " is not a support user.");
@@ -110,11 +138,17 @@ public class TicketServiceImpl implements TicketService {
             ticket.setStatus(TicketStatus.ASSIGNED);
         }
         Ticket updatedTicket = ticketRepository.save(ticket);
+        logger.info("TICKET_ASSIGNED ticketId={} actorId={} assigneeId={}", id, actor.id(), supportUser.getId());
         return ticketMapper.toResponse(updatedTicket);
     }
 
     @Override
+    @Transactional
     public void cancelTicket(Long id) {
+        CurrentUser actor = currentUserProvider.get();
+        if (actor.role() != UserRole.ADMIN) {
+            throw new AccessDeniedException("Only admins can cancel tickets.");
+        }
         Ticket ticket =findTicketOrThrow(id);
         if (ticket.getStatus() == TicketStatus.CLOSED) {
             throw new InvalidTicketStatusException("Cannot cancel a closed or already cancelled ticket.");
@@ -124,6 +158,25 @@ public class TicketServiceImpl implements TicketService {
         }
         ticket.setStatus(TicketStatus.CANCELLED);
         ticketRepository.save(ticket);
+        logger.info("TICKET_CANCELLED ticketId={} actorId={}", id, actor.id());
+    }
+
+    private List<Ticket> visibleTickets(CurrentUser actor) {
+        return switch (actor.role()) {
+            case ADMIN -> ticketRepository.findAll();
+            case EMPLOYEE -> ticketRepository.findByCreatedById(actor.id());
+            case SUPPORT -> ticketRepository.findByAssignedToId(actor.id());
+        };
+    }
+
+    private Ticket findAccessibleTicket(Long id, CurrentUser actor) {
+        return switch (actor.role()) {
+            case ADMIN -> findTicketOrThrow(id);
+            case EMPLOYEE -> ticketRepository.findByIdAndCreatedById(id, actor.id())
+                    .orElseThrow(() -> new ResourceNotFoundException("Ticket not found."));
+            case SUPPORT -> ticketRepository.findByIdAndAssignedToId(id, actor.id())
+                    .orElseThrow(() -> new ResourceNotFoundException("Ticket not found."));
+        };
     }
 
 }

@@ -11,6 +11,8 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.annotation.Secured;
+
 import com.elif0luna.supportticket.dto.comments.CommentResponse;
 import com.elif0luna.supportticket.response.ApiResponse;
 import com.elif0luna.supportticket.service.CommentService;
@@ -24,13 +26,15 @@ public class CommentController {
     public CommentController(CommentService commentService) {
         this.commentService = commentService;
     }
+    @Secured({"ROLE_ADMIN", "ROLE_EMPLOYEE", "ROLE_SUPPORT"})
     @PostMapping
     public ResponseEntity<ApiResponse<CommentResponse>> addComment(@PathVariable Long ticketId, @Valid @RequestBody CreateCommentRequest request) {
         CommentResponse commentResponse = commentService.addComment(ticketId, request);
         
         return ResponseUtils.getResponse(HttpStatus.CREATED, "Comment added successfully", commentResponse);
     }
-    @GetMapping("path")
+    @Secured({"ROLE_ADMIN", "ROLE_EMPLOYEE", "ROLE_SUPPORT"})
+    @GetMapping
     public ResponseEntity<ApiResponse<List<CommentResponse>>> getCommentsByTicketId(@PathVariable Long ticketId) {
         List<CommentResponse> response = commentService.getCommentsByTicketId(ticketId);
         return ResponseUtils.getResponse(HttpStatus.OK, "Comments retrieved successfully", response);

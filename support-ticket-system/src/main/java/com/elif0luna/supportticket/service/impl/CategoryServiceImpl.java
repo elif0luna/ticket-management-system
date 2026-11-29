@@ -30,6 +30,7 @@ public class CategoryServiceImpl implements CategoryService {
 
     @Override
     public CategoryResponse createCategory(CreateCategoryRequest request) {
+        request.setName(request.getName().trim());
         if(categoryRepository.existsByNameIgnoreCase(request.getName())) {
             throw new CategoryAlreadyExistsException("Category already exists with name: " + request.getName());
         }
@@ -54,6 +55,7 @@ public class CategoryServiceImpl implements CategoryService {
     @Override
     public CategoryResponse updateCategoryById(Long id, UpdateCategoryRequest request) {
         Category category = findCategoryOrThrow(id);
+        request.setName(request.getName().trim());
         if(!category.getName().equalsIgnoreCase(request.getName()) && categoryRepository.existsByNameIgnoreCase(request.getName())) {
             throw new CategoryAlreadyExistsException("Category already exists with name: " + request.getName());
         }

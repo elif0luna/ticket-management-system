@@ -5,6 +5,7 @@ import com.elif0luna.supportticket.enums.UserStatus;
 
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
 
 public class CreateUserRequest {
@@ -20,14 +21,14 @@ public class CreateUserRequest {
     private String email;
 
     @NotBlank(message="Password is required")
-    @Size (min=6, message="Password must be atleast 6 characters")
+    @Size (min=12, max=128, message="Password must be between 12 and 128 characters")
     private String password;
     
-    @NotBlank(message="Role is required")
+    @NotNull(message="Role is required")
     private UserRole role;
     @NotBlank(message="Department is required")
     private String department;
-    @NotBlank(message="Status is required")
+    @NotNull(message="Status is required")
     private UserStatus status;
     public String getFirstName() {
         return firstname;

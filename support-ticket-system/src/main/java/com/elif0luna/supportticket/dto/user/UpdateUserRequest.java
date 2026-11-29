@@ -4,6 +4,7 @@ import com.elif0luna.supportticket.enums.UserRole;
 
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
 
 public class UpdateUserRequest {
@@ -19,7 +20,7 @@ public class UpdateUserRequest {
     @Email (message="Invalid Email Format")
     private String email;
 
-    @NotBlank(message="Role is required")
+    @NotNull(message="Role is required")
     private UserRole role;
     @NotBlank(message="Department is required")
     private String department;
