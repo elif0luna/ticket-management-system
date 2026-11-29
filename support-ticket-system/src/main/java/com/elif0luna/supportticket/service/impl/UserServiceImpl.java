@@ -3,12 +3,12 @@ package com.elif0luna.supportticket.service.impl;
 import java.util.List;
 
 import org.springframework.stereotype.Service;
+import org.springframework.validation.annotation.Validated;
 
 import jakarta.validation.Valid;
 
 import com.elif0luna.supportticket.dto.user.CreateUserRequest;
 import com.elif0luna.supportticket.dto.user.UserResponse;
-import com.elif0luna.supportticket.enums.UserStatus;
 import com.elif0luna.supportticket.model.User;
 import com.elif0luna.supportticket.dto.user.UpdateUserRequest;
 import com.elif0luna.supportticket.dto.user.UpdateUserStatusRequest;
