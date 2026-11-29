@@ -44,12 +44,12 @@ public class Ticket {
     private Category catgory;
 
     @ManyToOne(fetch=FetchType.LAZY)
-    @JoinColumn(name="created_by", nullable=false)
-    private User created_by;
+    @JoinColumn(name="createdBy", nullable=false)
+    private User createdBy;
 
     @ManyToOne(fetch=FetchType.LAZY)
-    @JoinColumn(name="assigned_to")
-    private User assigned_to;
+    @JoinColumn(name="assignedTo")
+    private User assignedTo;
     
     @Column(nullable=false, unique=true)
     private String ticketNumber;
@@ -114,20 +114,20 @@ public class Ticket {
         this.catgory = catgory;
     }
 
-    public User getCreated_by() {
-        return created_by;
+    public User getCreatedBy() {
+        return createdBy;
     }
 
-    public void setCreated_by(User created_by) {
-        this.created_by = created_by;
+    public void setCreatedBy(User createdBy) {
+        this.createdBy = createdBy;
     }
 
-    public User getAssigned_to() {
-        return assigned_to;
+    public User getAssignedTo() {
+        return assignedTo;
     }
 
-    public void setAssigned_to(User assigned_to) {
-        this.assigned_to = assigned_to;
+    public void setAssignedTo(User assignedTo) {
+        this.assignedTo = assignedTo;
     }
 
     public String getTicketNumber() {
