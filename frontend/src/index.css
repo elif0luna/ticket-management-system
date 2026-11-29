@@ -308,6 +308,10 @@ textarea { resize: vertical; }
 .login-submit svg { margin-left: auto; }
 .login-foot { margin-top: 20px; color: #765743; font-size: .75rem; text-align: center; }
 .login-foot a { color: #4A3321; font-weight: 750; text-decoration: underline; text-underline-offset: 3px; }
+.invitation-summary { display: grid; gap: 8px; margin: 0 0 20px; padding: 13px; background: #F8DCE0; border: 1px solid #E8D2BC; border-radius: 6px; }
+.invitation-summary div { display: flex; justify-content: space-between; gap: 12px; }
+.invitation-summary dt { color: #8A6B57; font-size: .78rem; }
+.invitation-summary dd { margin: 0; color: #4A3321; font-size: .82rem; font-weight: 700; text-align: right; }
 .success-banner { padding: 11px 13px; color: #4A3321; background: #F8DCE0; border: 1.5px solid #4A3321; border-radius: 6px; font-size: .88rem; }
 .login-page footer { position: absolute; bottom: 18px; color: #765743; font-size: .72rem; }
 .login-decoration { position: absolute; inset: 0; pointer-events: none; }

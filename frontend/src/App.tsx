@@ -6,6 +6,7 @@ import { CategoriesAdminPage, UsersAdminPage } from './features/AdminPages'
 import { BoardPage } from './features/BoardPage'
 import { DashboardPage } from './features/DashboardPage'
 import { LoginPage } from './features/LoginPage'
+import { RegisterPage } from './features/RegisterPage'
 import { EmailVerificationPage, EmailVerificationRequestPage, PasswordResetCompletePage, PasswordResetRequestPage } from './features/AuthFlowPage'
 import { NotFoundPage } from './features/NotFoundPage'
 import { ProfilePage } from './features/ProfilePage'
@@ -23,6 +24,7 @@ function AdminOnly({ children }: { children: ReactNode }) {
 export default function App() {
   return <Routes>
     <Route path="/login" element={<LoginPage />} />
+    <Route path="/register" element={<RegisterPage />} />
     <Route path="/forgot-password" element={<PasswordResetRequestPage />} />
     <Route path="/request-verification" element={<EmailVerificationRequestPage />} />
     <Route path="/reset-password" element={<PasswordResetCompletePage />} />

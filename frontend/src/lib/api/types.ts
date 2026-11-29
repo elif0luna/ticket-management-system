@@ -112,6 +112,23 @@ export type CreateUserRequest = {
   status: UserStatus
 }
 
+export type CreateUserInvitationRequest = {
+  firstName: string
+  lastName: string
+  email: string
+  role: UserRole
+  department: string
+}
+
+export type InvitationDetails = {
+  firstName: string
+  lastName: string
+  email: string
+  department: string
+  role: UserRole
+  expiresAt: string
+}
+
 export type UpdateUserRequest = {
   firstName: string
   lastName: string

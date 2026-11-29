@@ -4,19 +4,17 @@ import { useState } from 'react'
 import { useForm } from 'react-hook-form'
 import { z } from 'zod'
 import { api, ApiError } from '../lib/api/client'
-import type { Category, CreateUserRequest, User, UserRole } from '../lib/api/types'
+import type { Category, CreateUserInvitationRequest, User, UserRole } from '../lib/api/types'
 import { useToast } from '../app/toastContext'
 import { Avatar, ConfirmDialog, EmptyState, ErrorBanner, Skeleton } from '../components/Shared'
 
 const categorySchema = z.object({ name: z.string().trim().min(1, 'Enter a category name.').max(100, 'Keep the name under 100 characters.') })
-const userSchema = z.object({
+const invitationSchema = z.object({
   firstName: z.string().trim().min(1, 'Enter a first name.').max(100, 'Keep the name under 100 characters.'),
   lastName: z.string().trim().min(1, 'Enter a last name.').max(100, 'Keep the name under 100 characters.'),
   email: z.string().trim().email('Enter a valid email address.'),
-  password: z.string().min(8, 'Use a password with at least 8 characters.'),
   role: z.enum(['EMPLOYEE', 'SUPPORT', 'ADMIN']),
   department: z.string().trim().min(1, 'Enter a department.'),
-  status: z.enum(['ACTIVE', 'INACTIVE']),
 })
 
 export function CategoriesAdminPage() {
@@ -87,14 +85,14 @@ export function UsersAdminPage() {
   const [showInvite, setShowInvite] = useState(false)
   const [error, setError] = useState('')
   const users = useQuery({ queryKey: ['users'], queryFn: api.getUsers })
-  const form = useForm<CreateUserRequest, unknown, CreateUserRequest>({
-    resolver: zodResolver(userSchema),
-    defaultValues: { firstName: '', lastName: '', email: '', password: '', role: 'EMPLOYEE', department: '', status: 'ACTIVE' },
+  const form = useForm<CreateUserInvitationRequest, unknown, CreateUserInvitationRequest>({
+    resolver: zodResolver(invitationSchema),
+    defaultValues: { firstName: '', lastName: '', email: '', role: 'EMPLOYEE', department: '' },
   })
   const create = useMutation({
-    mutationFn: api.createUser,
-    onSuccess: async () => { form.reset(); setShowInvite(false); toast('Create user'); await client.invalidateQueries({ queryKey: ['users'] }) },
-    onError: (cause) => setError(cause instanceof ApiError ? cause.message : 'User could not be created.'),
+    mutationFn: api.createUserInvitation,
+    onSuccess: async () => { form.reset(); setShowInvite(false); toast('Send invitation'); await client.invalidateQueries({ queryKey: ['users'] }) },
+    onError: (cause) => setError(cause instanceof ApiError ? cause.message : 'Invitation could not be sent.'),
   })
   const updateRole = useMutation({
     mutationFn: ({ user, role }: { user: User; role: UserRole }) => api.updateUser(user.id, {
@@ -112,15 +110,14 @@ export function UsersAdminPage() {
     <div className="page-heading"><div><p className="eyebrow">Workspace settings</p><h1>Users</h1><p className="page-intro">Manage the people who make support work.</p></div><button className="button button-danger" onClick={() => setShowInvite(!showInvite)}>{showInvite ? 'Cancel' : 'Invite user'}</button></div>
     {error && <ErrorBanner message={error} onDismiss={() => setError('')} />}
     {showInvite && <section className="card admin-card invite-card">
-      <div className="section-title"><div><h2>Create a user</h2><p className="muted">The current API creates accounts directly; it does not send invitation emails.</p></div></div>
+      <div className="section-title"><div><h2>Invite a team member</h2><p className="muted">The invitee sets their password from a single-use email link that expires after 48 hours.</p></div></div>
       <form className="form-grid" onSubmit={form.handleSubmit((values) => create.mutate(values))} noValidate>
         <label className="field">First name<input {...form.register('firstName')} />{form.formState.errors.firstName && <small className="field-error">{form.formState.errors.firstName.message}</small>}</label>
         <label className="field">Last name<input {...form.register('lastName')} />{form.formState.errors.lastName && <small className="field-error">{form.formState.errors.lastName.message}</small>}</label>
         <label className="field">Email<input type="email" {...form.register('email')} />{form.formState.errors.email && <small className="field-error">{form.formState.errors.email.message}</small>}</label>
-        <label className="field">Temporary password<input type="password" autoComplete="new-password" {...form.register('password')} />{form.formState.errors.password && <small className="field-error">{form.formState.errors.password.message}</small>}</label>
         <label className="field">Role<select {...form.register('role')}><option value="EMPLOYEE">Employee</option><option value="SUPPORT">Support</option><option value="ADMIN">Admin</option></select></label>
         <label className="field">Department<input {...form.register('department')} />{form.formState.errors.department && <small className="field-error">{form.formState.errors.department.message}</small>}</label>
-        <div className="field-wide"><button className="button button-danger" disabled={create.isPending}>Create user</button></div>
+        <div className="field-wide"><button className="button button-danger" disabled={create.isPending}>Send invitation</button></div>
       </form>
     </section>}
     <section className="card admin-card">
