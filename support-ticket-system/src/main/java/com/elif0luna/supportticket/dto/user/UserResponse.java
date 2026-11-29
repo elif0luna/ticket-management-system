@@ -11,6 +11,7 @@ public class UserResponse {
     private String email;
     private UserRole role;
     private UserStatus status;
+    private boolean emailVerified;
     private String department;
     private LocalDateTime createdAt;
     private LocalDateTime updatedAt;
@@ -49,6 +50,12 @@ public class UserResponse {
     }
     public void setStatus(UserStatus status) {
         this.status = status;
+    }
+    public boolean isEmailVerified() {
+        return emailVerified;
+    }
+    public void setEmailVerified(boolean emailVerified) {
+        this.emailVerified = emailVerified;
     }
     public String getDepartment() {
         return department;

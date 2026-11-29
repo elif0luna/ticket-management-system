@@ -45,6 +45,8 @@ public class User {
 
     @Column(nullable=false)
     private String department;
+    @Column(nullable = false, columnDefinition = "boolean default true")
+    private boolean emailVerified = true;
     private LocalDateTime createdAt;
     private LocalDateTime updatedAt;
     @PrePersist 
@@ -119,6 +121,14 @@ public class User {
 
     public void setDepartment(String department) {
         this.department = department;
+    }
+
+    public boolean isEmailVerified() {
+        return emailVerified;
+    }
+
+    public void setEmailVerified(boolean emailVerified) {
+        this.emailVerified = emailVerified;
     }
 
     public LocalDateTime getCreatedAt() {
