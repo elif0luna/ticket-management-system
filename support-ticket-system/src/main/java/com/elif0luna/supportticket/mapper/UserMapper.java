@@ -18,6 +18,7 @@ public class UserMapper {
 		response.setLastName(user.getLastName());
 		response.setEmail(user.getEmail());
 		response.setRole(user.getRole());
+		response.setRequestedRole(user.getRequestedRole());
 		response.setStatus(user.getStatus());
 		response.setEmailVerified(user.isEmailVerified());
 		response.setDepartment(user.getDepartment());
@@ -33,6 +34,7 @@ public class UserMapper {
 		user.setEmail(request.getEmail());
 		user.setDepartment(request.getDepartment().trim());
 		user.setRole(request.getRole());
+		user.setRequestedRole(null);
 		user.setStatus(UserStatus.ACTIVE);
 		user.setEmailVerified(false);
 		return user;
@@ -44,6 +46,7 @@ public class UserMapper {
 		user.setLastName(request.getLastName().trim());
 		user.setEmail(request.getEmail());
 		user.setRole(request.getRole());
+		user.setRequestedRole(null);
 		user.setDepartment(request.getDepartment().trim());
 	}
 	

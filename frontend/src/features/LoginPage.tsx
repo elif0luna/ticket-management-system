@@ -51,7 +51,7 @@ export function LoginPage() {
         </label>
         <button className="button button-danger login-submit" disabled={form.formState.isSubmitting}>Sign in <ArrowRight size={17} /></button>
       </form>
-      <p className="login-foot"><Link to="/forgot-password">Forgot password?</Link> · <Link to="/request-verification">Resend verification email</Link><br />New to the workspace? Ask an administrator for an invitation.</p>
+      <p className="login-foot"><Link to="/forgot-password">Forgot password?</Link><br />New to the workspace? <Link to="/register">Create an account</Link></p>
     </section>
     <footer>Kindred Support · A little care goes a long way.</footer>
   </main>

@@ -40,11 +40,11 @@ class TicketServiceAuthorizationTests {
     @Test
     void employeeCannotReadAnotherUsersTicket() {
         when(currentUserProvider.get()).thenReturn(new CurrentUser(41L, UserRole.EMPLOYEE, UUID.randomUUID()));
-        when(tickets.findByIdAndCreatedById(99L, 41L)).thenReturn(Optional.empty());
+        when(tickets.findByIdVisibleToEmployee(99L, 41L)).thenReturn(Optional.empty());
 
         assertThrows(ResourceNotFoundException.class, () -> service.getTicketById(99L));
 
-        verify(tickets).findByIdAndCreatedById(99L, 41L);
+        verify(tickets).findByIdVisibleToEmployee(99L, 41L);
         verify(tickets, never()).findById(99L);
     }
 }

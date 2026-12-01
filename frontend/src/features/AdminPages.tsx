@@ -4,19 +4,11 @@ import { useState } from 'react'
 import { useForm } from 'react-hook-form'
 import { z } from 'zod'
 import { api, ApiError } from '../lib/api/client'
-import type { Category, CreateUserInvitationRequest, User, UserRole } from '../lib/api/types'
+import type { Category, User, UserRole } from '../lib/api/types'
 import { useToast } from '../app/toastContext'
 import { Avatar, ConfirmDialog, EmptyState, ErrorBanner, Skeleton } from '../components/Shared'
 
 const categorySchema = z.object({ name: z.string().trim().min(1, 'Enter a category name.').max(100, 'Keep the name under 100 characters.') })
-const invitationSchema = z.object({
-  firstName: z.string().trim().min(1, 'Enter a first name.').max(100, 'Keep the name under 100 characters.'),
-  lastName: z.string().trim().min(1, 'Enter a last name.').max(100, 'Keep the name under 100 characters.'),
-  email: z.string().trim().email('Enter a valid email address.'),
-  role: z.enum(['EMPLOYEE', 'SUPPORT', 'ADMIN']),
-  department: z.string().trim().min(1, 'Enter a department.'),
-})
-
 export function CategoriesAdminPage() {
   const client = useQueryClient()
   const toast = useToast()
@@ -82,18 +74,8 @@ export function CategoriesAdminPage() {
 export function UsersAdminPage() {
   const client = useQueryClient()
   const toast = useToast()
-  const [showInvite, setShowInvite] = useState(false)
   const [error, setError] = useState('')
   const users = useQuery({ queryKey: ['users'], queryFn: api.getUsers })
-  const form = useForm<CreateUserInvitationRequest, unknown, CreateUserInvitationRequest>({
-    resolver: zodResolver(invitationSchema),
-    defaultValues: { firstName: '', lastName: '', email: '', role: 'EMPLOYEE', department: '' },
-  })
-  const create = useMutation({
-    mutationFn: api.createUserInvitation,
-    onSuccess: async () => { form.reset(); setShowInvite(false); toast('Send invitation'); await client.invalidateQueries({ queryKey: ['users'] }) },
-    onError: (cause) => setError(cause instanceof ApiError ? cause.message : 'Invitation could not be sent.'),
-  })
   const updateRole = useMutation({
     mutationFn: ({ user, role }: { user: User; role: UserRole }) => api.updateUser(user.id, {
       firstName: user.firstName,
@@ -105,35 +87,55 @@ export function UsersAdminPage() {
     onSuccess: async () => { toast('Save changes'); await client.invalidateQueries({ queryKey: ['users'] }) },
     onError: (cause) => setError(cause instanceof ApiError ? cause.message : 'User role could not be changed.'),
   })
+  const updateStatus = useMutation({
+    mutationFn: ({ userId, status }: { userId: number; status: User['status'] }) =>
+      api.setUserStatus(userId, { status }),
+    onSuccess: async (_, { status }) => {
+      toast(status === 'ACTIVE' ? 'User approved and activated' : 'User deactivated')
+      await client.invalidateQueries({ queryKey: ['users'] })
+    },
+    onError: (cause) => setError(cause instanceof ApiError ? cause.message : 'User status could not be changed.'),
+  })
+  const reviewRoleRequest = useMutation({
+    mutationFn: ({ userId, approved }: { userId: number; approved: boolean }) =>
+      api.reviewUserRoleRequest(userId, { approved }),
+    onSuccess: async (_, { approved }) => {
+      toast(approved ? 'Approve Support request' : 'Decline Support request')
+      await client.invalidateQueries({ queryKey: ['users'] })
+    },
+    onError: (cause) => setError(cause instanceof ApiError ? cause.message : 'Support role request could not be reviewed.'),
+  })
 
   return <div className="page-stack">
-    <div className="page-heading"><div><p className="eyebrow">Workspace settings</p><h1>Users</h1><p className="page-intro">Manage the people who make support work.</p></div><button className="button button-danger" onClick={() => setShowInvite(!showInvite)}>{showInvite ? 'Cancel' : 'Invite user'}</button></div>
+    <div className="page-heading"><div><p className="eyebrow">Workspace settings</p><h1>Users</h1><p className="page-intro">Manage team roles and review Support access requests.</p></div></div>
     {error && <ErrorBanner message={error} onDismiss={() => setError('')} />}
-    {showInvite && <section className="card admin-card invite-card">
-      <div className="section-title"><div><h2>Invite a team member</h2><p className="muted">The invitee sets their password from a single-use email link that expires after 48 hours.</p></div></div>
-      <form className="form-grid" onSubmit={form.handleSubmit((values) => create.mutate(values))} noValidate>
-        <label className="field">First name<input {...form.register('firstName')} />{form.formState.errors.firstName && <small className="field-error">{form.formState.errors.firstName.message}</small>}</label>
-        <label className="field">Last name<input {...form.register('lastName')} />{form.formState.errors.lastName && <small className="field-error">{form.formState.errors.lastName.message}</small>}</label>
-        <label className="field">Email<input type="email" {...form.register('email')} />{form.formState.errors.email && <small className="field-error">{form.formState.errors.email.message}</small>}</label>
-        <label className="field">Role<select {...form.register('role')}><option value="EMPLOYEE">Employee</option><option value="SUPPORT">Support</option><option value="ADMIN">Admin</option></select></label>
-        <label className="field">Department<input {...form.register('department')} />{form.formState.errors.department && <small className="field-error">{form.formState.errors.department.message}</small>}</label>
-        <div className="field-wide"><button className="button button-danger" disabled={create.isPending}>Send invitation</button></div>
-      </form>
-    </section>}
     <section className="card admin-card">
-      <div className="section-title"><div><h2>Team members</h2><p className="muted">Role changes are saved immediately.</p></div><span className="count-badge">{users.data?.length ?? 0}</span></div>
+      <div className="section-title"><div><h2>Team members</h2><p className="muted">New accounts start as inactive Employees and require admin approval to sign in or receive Support access.</p></div><span className="count-badge">{users.data?.length ?? 0}</span></div>
       {users.isError && <ErrorBanner message={users.error instanceof Error ? users.error.message : 'Users could not be loaded.'} />}
       {users.isLoading ? <Skeleton rows={5} /> : users.data?.length ? <div className="admin-list user-list">
         {users.data.map((person) => <div className="admin-row" key={person.id}>
-          <div className="admin-row-main"><Avatar name={`${person.firstName} ${person.lastName}`} /><div><strong>{person.firstName} {person.lastName}</strong><small>{person.email} · {person.department}</small></div></div>
+          <div className="admin-row-main"><Avatar name={`${person.firstName} ${person.lastName}`} /><div><strong>{person.firstName} {person.lastName}</strong><small>{person.email} · {person.department}</small>
+            {person.requestedRole === 'SUPPORT' && <small className="field-error">Support access requested</small>}
+          </div></div>
           <div className="user-role-actions"><span className={`user-status ${person.status === 'ACTIVE' ? 'user-active' : ''}`}>{person.status.toLowerCase()}</span>
+            <button
+              className={`button button-compact ${person.status === 'ACTIVE' ? 'button-secondary' : ''}`}
+              disabled={updateStatus.isPending}
+              onClick={() => updateStatus.mutate({ userId: person.id, status: person.status === 'ACTIVE' ? 'INACTIVE' : 'ACTIVE' })}
+            >
+              {person.status === 'ACTIVE' ? 'Deactivate' : 'Approve / Activate'}
+            </button>
+            {person.requestedRole === 'SUPPORT' && <>
+              <button className="button button-secondary button-compact" disabled={reviewRoleRequest.isPending || person.status !== 'ACTIVE'} title={person.status !== 'ACTIVE' ? 'Approve/activate the user first.' : undefined} onClick={() => reviewRoleRequest.mutate({ userId: person.id, approved: true })}>Approve Support</button>
+              <button className="text-button text-danger" disabled={reviewRoleRequest.isPending} onClick={() => reviewRoleRequest.mutate({ userId: person.id, approved: false })}>Decline</button>
+            </>}
             <label className="sr-only" htmlFor={`role-${person.id}`}>Role for {person.firstName} {person.lastName}</label>
             <select id={`role-${person.id}`} value={person.role} disabled={updateRole.isPending || person.status !== 'ACTIVE'} onChange={(event) => updateRole.mutate({ user: person, role: event.target.value as UserRole })}>
               <option value="EMPLOYEE">Employee</option><option value="SUPPORT">Support</option><option value="ADMIN">Admin</option>
             </select>
           </div>
         </div>)}
-      </div> : <EmptyState title="No users found" description="Create a user to start building your support team." />}
+      </div> : <EmptyState title="No users found" description="Users can create accounts from the registration page." />}
     </section>
   </div>
 }

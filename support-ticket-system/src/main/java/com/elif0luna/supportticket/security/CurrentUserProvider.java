@@ -20,10 +20,21 @@ public class CurrentUserProvider {
         try {
             UserRole role = authentication.getAuthorities().stream()
                     .map(authority -> authority.getAuthority())
-                    .map(value -> value.startsWith("ROLE_") ? value.substring(5) : value)
+                    .filter(value -> value != null && value.startsWith("ROLE_"))
+                    .map(value -> value.substring(5))
                     .map(UserRole::valueOf)
                     .findFirst()
-                    .orElseThrow(() -> new IllegalArgumentException("Role claim is missing."));
+                    .orElseGet(() -> {
+                        var rolesClaim = jwt.getClaimAsStringList("roles");
+                        if (rolesClaim != null) {
+                            return rolesClaim.stream()
+                                    .map(value -> value.startsWith("ROLE_") ? value.substring(5) : value)
+                                    .map(UserRole::valueOf)
+                                    .findFirst()
+                                    .orElseThrow(() -> new IllegalArgumentException("Role claim is missing."));
+                        }
+                        throw new IllegalArgumentException("Role claim is missing.");
+                    });
             return new CurrentUser(
                     Long.valueOf(jwt.getSubject()),
                     role,

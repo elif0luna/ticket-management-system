@@ -10,6 +10,7 @@ public class UserResponse {
     private String lastName;
     private String email;
     private UserRole role;
+    private UserRole requestedRole;
     private UserStatus status;
     private boolean emailVerified;
     private String department;
@@ -44,6 +45,12 @@ public class UserResponse {
     }
     public void setRole(UserRole role) {
         this.role = role;
+    }
+    public UserRole getRequestedRole() {
+        return requestedRole;
+    }
+    public void setRequestedRole(UserRole requestedRole) {
+        this.requestedRole = requestedRole;
     }
     public UserStatus getStatus() {
         return status;

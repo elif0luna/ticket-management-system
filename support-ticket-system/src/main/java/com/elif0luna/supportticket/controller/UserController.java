@@ -15,6 +15,7 @@ import com.elif0luna.supportticket.response.ApiResponse;
 import com.elif0luna.supportticket.dto.user.CreateUserRequest;
 import com.elif0luna.supportticket.dto.user.UpdateUserRequest;
 import com.elif0luna.supportticket.dto.user.UpdateUserStatusRequest;
+import com.elif0luna.supportticket.dto.user.ReviewUserRoleRequest;
 import com.elif0luna.supportticket.dto.user.UserResponse;
 import com.elif0luna.supportticket.service.UserService;
 import org.springframework.http.HttpStatus;
@@ -55,5 +56,15 @@ public class UserController {
     @PatchMapping("/{id}/status")
     public ResponseEntity<ApiResponse<UserResponse>> updateUserStatus(@Valid @RequestBody UpdateUserStatusRequest request, @PathVariable Long id){
         return ResponseUtils.getResponse(HttpStatus.OK, "User status updated successfully", userService.updateUserStatus(id,request));
+    }
+    @Secured("ROLE_ADMIN")
+    @PatchMapping("/{id}/role-request")
+    public ResponseEntity<ApiResponse<UserResponse>> reviewRoleRequest(
+            @PathVariable Long id,
+            @Valid @RequestBody ReviewUserRoleRequest request) {
+        return ResponseUtils.getResponse(
+                HttpStatus.OK,
+                Boolean.TRUE.equals(request.getApproved()) ? "Support role request approved" : "Support role request declined",
+                userService.reviewRoleRequest(id, request));
     }
 }

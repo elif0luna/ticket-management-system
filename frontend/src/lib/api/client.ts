@@ -6,12 +6,12 @@ import type {
   CreateCategoryRequest,
   CreateCommentRequest,
   CreateTicketRequest,
-  CreateUserInvitationRequest,
   CreateUserRequest,
-  InvitationDetails,
   LoginRequest,
   PasswordResetCompleteRequest,
   PasswordResetRequest,
+  RegisterRequest,
+  ReviewUserRoleRequest,
   Ticket,
   TokenResponse,
   UpdateCategoryRequest,
@@ -54,7 +54,7 @@ function csrfToken(): string | null {
 function needsBearerToken(path: string): boolean {
   return path !== '/auth/login'
     && path !== '/auth/refresh'
-    && !path.startsWith('/auth/invitations/')
+    && path !== '/auth/register'
     && !path.startsWith('/auth/password/')
     && !path.startsWith('/auth/email-verification/')
 }
@@ -158,14 +158,7 @@ export const api = {
     request<null>('/auth/password/reset/request', json('POST', body), false),
   completePasswordReset: (body: PasswordResetCompleteRequest) =>
     request<null>('/auth/password/reset/complete', json('POST', body), false),
-  inspectInvitation: (token: string) =>
-    request<InvitationDetails>('/auth/invitations/inspect', json('POST', { token }), false),
-  acceptInvitation: (body: { token: string; password: string }) =>
-    request<null>('/auth/invitations/accept', json('POST', body), false),
-  requestEmailVerification: (email: string) =>
-    request<null>('/auth/email-verification/request', json('POST', { email }), false),
-  verifyEmail: (token: string) =>
-    request<null>('/auth/email-verification/confirm', json('POST', { token }), false),
+  register: (body: RegisterRequest) => request<null>('/auth/register', json('POST', body), false),
   getTickets: () => request<Ticket[]>('/tickets'),
   getMyTickets: () => request<Ticket[]>('/tickets/my'),
   getTicket: (id: number) => request<Ticket>(`/tickets/${id}`),
@@ -187,8 +180,8 @@ export const api = {
   getUsers: () => request<User[]>('/users'),
   getUser: (id: number) => request<User>(`/users/${id}`),
   createUser: (body: CreateUserRequest) => request<User>('/users', json('POST', body)),
-  createUserInvitation: (body: CreateUserInvitationRequest) =>
-    request<null>('/users/invitations', json('POST', body)),
+  reviewUserRoleRequest: (id: number, body: ReviewUserRoleRequest) =>
+    request<User>(`/users/${id}/role-request`, json('PATCH', body)),
   updateUser: (id: number, body: UpdateUserRequest) =>
     request<User>(`/users/${id}`, json('PUT', body)),
   setUserStatus: (id: number, body: UpdateUserStatusRequest) =>

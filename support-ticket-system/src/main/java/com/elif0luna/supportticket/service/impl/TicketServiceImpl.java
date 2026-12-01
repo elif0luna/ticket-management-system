@@ -123,22 +123,22 @@ public class TicketServiceImpl implements TicketService {
         if (actor.role() != UserRole.ADMIN && actor.role() != UserRole.SUPPORT) {
             throw new AccessDeniedException("You cannot assign this ticket.");
         }
-        User supportUser = findUserOrThrow(request.getSupportUserId());
-        if (supportUser.getRole() != UserRole.SUPPORT) {
-            throw new InvalidTicketAssignmentException("User with id " + supportUser.getId() + " is not a support user.");
+        User assignee = findUserOrThrow(request.getSupportUserId());
+        if (assignee.getRole() != UserRole.SUPPORT && assignee.getRole() != UserRole.EMPLOYEE) {
+            throw new InvalidTicketAssignmentException("User with id " + assignee.getId() + " cannot be assigned to tickets.");
         }
-        if (supportUser.getStatus().name().equals("INACTIVE")){
-            throw new InvalidTicketAssignmentException("User with id " + supportUser.getId() + " is inactive.");
+        if (assignee.getStatus().name().equals("INACTIVE")) {
+            throw new InvalidTicketAssignmentException("User with id " + assignee.getId() + " is inactive.");
         }
-        if (ticket.getStatus()== TicketStatus.CLOSED || ticket.getStatus()== TicketStatus.CANCELLED){
+        if (ticket.getStatus() == TicketStatus.CLOSED || ticket.getStatus() == TicketStatus.CANCELLED) {
             throw new InvalidTicketAssignmentException("Cannot assign a closed or cancelled ticket.");
         }
-        ticket.setAssignedTo(supportUser);
-        if (ticket.getStatus() == TicketStatus.OPEN) {
+        ticket.setAssignedTo(assignee);
+        if (ticket.getStatus() == TicketStatus.OPEN || ticket.getStatus() == TicketStatus.NEW) {
             ticket.setStatus(TicketStatus.ASSIGNED);
         }
         Ticket updatedTicket = ticketRepository.save(ticket);
-        logger.info("TICKET_ASSIGNED ticketId={} actorId={} assigneeId={}", id, actor.id(), supportUser.getId());
+        logger.info("TICKET_ASSIGNED ticketId={} actorId={} assigneeId={}", id, actor.id(), assignee.getId());
         return ticketMapper.toResponse(updatedTicket);
     }
 
@@ -164,7 +164,7 @@ public class TicketServiceImpl implements TicketService {
     private List<Ticket> visibleTickets(CurrentUser actor) {
         return switch (actor.role()) {
             case ADMIN -> ticketRepository.findAll();
-            case EMPLOYEE -> ticketRepository.findByCreatedById(actor.id());
+            case EMPLOYEE -> ticketRepository.findVisibleToEmployee(actor.id());
             case SUPPORT -> ticketRepository.findByAssignedToId(actor.id());
         };
     }
@@ -172,7 +172,7 @@ public class TicketServiceImpl implements TicketService {
     private Ticket findAccessibleTicket(Long id, CurrentUser actor) {
         return switch (actor.role()) {
             case ADMIN -> findTicketOrThrow(id);
-            case EMPLOYEE -> ticketRepository.findByIdAndCreatedById(id, actor.id())
+            case EMPLOYEE -> ticketRepository.findByIdVisibleToEmployee(id, actor.id())
                     .orElseThrow(() -> new ResourceNotFoundException("Ticket not found."));
             case SUPPORT -> ticketRepository.findByIdAndAssignedToId(id, actor.id())
                     .orElseThrow(() -> new ResourceNotFoundException("Ticket not found."));

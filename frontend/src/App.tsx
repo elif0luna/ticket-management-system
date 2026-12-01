@@ -7,7 +7,7 @@ import { BoardPage } from './features/BoardPage'
 import { DashboardPage } from './features/DashboardPage'
 import { LoginPage } from './features/LoginPage'
 import { RegisterPage } from './features/RegisterPage'
-import { EmailVerificationPage, EmailVerificationRequestPage, PasswordResetCompletePage, PasswordResetRequestPage } from './features/AuthFlowPage'
+import { PasswordResetCompletePage, PasswordResetRequestPage } from './features/AuthFlowPage'
 import { NotFoundPage } from './features/NotFoundPage'
 import { ProfilePage } from './features/ProfilePage'
 import { TicketDetailPage } from './features/TicketDetailPage'
@@ -26,9 +26,7 @@ export default function App() {
     <Route path="/login" element={<LoginPage />} />
     <Route path="/register" element={<RegisterPage />} />
     <Route path="/forgot-password" element={<PasswordResetRequestPage />} />
-    <Route path="/request-verification" element={<EmailVerificationRequestPage />} />
     <Route path="/reset-password" element={<PasswordResetCompletePage />} />
-    <Route path="/verify-email" element={<EmailVerificationPage />} />
     <Route element={<ProtectedShell />}>
       <Route index element={<Navigate to="/dashboard" replace />} />
       <Route path="/dashboard" element={<DashboardPage />} />

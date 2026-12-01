@@ -52,8 +52,7 @@ public class SecurityConfig {
                 .requestMatchers(
                     "/auth/login",
                     "/auth/refresh",
-                    "/auth/invitations/inspect",
-                    "/auth/invitations/accept",
+                    "/auth/register",
                     "/auth/password/reset/request",
                     "/auth/password/reset/complete",
                     "/auth/email-verification/request",

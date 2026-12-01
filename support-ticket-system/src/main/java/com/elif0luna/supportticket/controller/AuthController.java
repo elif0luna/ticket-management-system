@@ -21,9 +21,7 @@ import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
-import com.elif0luna.supportticket.dto.auth.AccountTokenRequest;
 import com.elif0luna.supportticket.dto.auth.AuthTokens;
-import com.elif0luna.supportticket.dto.auth.EmailRequest;
 import com.elif0luna.supportticket.dto.auth.LoginRequest;
 import com.elif0luna.supportticket.dto.auth.PasswordResetCompleteRequest;
 import com.elif0luna.supportticket.dto.auth.PasswordResetRequest;
@@ -135,20 +133,6 @@ public class AuthController {
         return ResponseUtils.getResponse(HttpStatus.OK, "Password reset successfully", null);
     }
 
-    @PostMapping("/email-verification/request")
-    public ResponseEntity<ApiResponse<Void>> requestEmailVerification(@Valid @RequestBody EmailRequest request) {
-        authService.requestEmailVerification(request.getEmail());
-        return ResponseUtils.getResponse(
-                HttpStatus.OK,
-                "If the account requires verification, instructions have been sent.",
-                null);
-    }
-
-    @PostMapping("/email-verification/confirm")
-    public ResponseEntity<ApiResponse<Void>> verifyEmail(@Valid @RequestBody AccountTokenRequest request) {
-        authService.verifyEmail(request.getToken());
-        return ResponseUtils.getResponse(HttpStatus.OK, "Email verified successfully", null);
-    }
 
     @GetMapping("/me")
     @Secured({"ROLE_ADMIN", "ROLE_SUPPORT", "ROLE_EMPLOYEE"})

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useState } from 'react'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useForm } from 'react-hook-form'
 import { Link, useSearchParams } from 'react-router-dom'
@@ -53,37 +53,6 @@ export function PasswordResetRequestPage() {
   </section></main>
 }
 
-export function EmailVerificationRequestPage() {
-  const [submitted, setSubmitted] = useState(false)
-  const form = useForm<RequestValues>({
-    resolver: zodResolver(requestSchema),
-    defaultValues: { email: '' },
-  })
-
-  async function submit(values: RequestValues) {
-    form.clearErrors('root')
-    try {
-      await api.requestEmailVerification(values.email)
-      setSubmitted(true)
-    } catch (error) {
-      form.setError('root', { message: error instanceof ApiError ? error.message : 'The request could not be completed. Try again.' })
-    }
-  }
-
-  return <main className="login-page"><section className="login-card">
-    <p className="eyebrow">Email verification</p><h1>Resend your verification link.</h1>
-    <p className="login-copy">If your account needs verification, we’ll send a new link.</p>
-    {submitted && <p role="status" className="success-banner">If the account requires verification, instructions have been sent.</p>}
-    {form.formState.errors.root?.message && <ErrorBanner message={form.formState.errors.root.message} />}
-    <form className="login-form" onSubmit={form.handleSubmit(submit)} noValidate>
-      <label className="field">Work email<input type="email" autoComplete="email" {...form.register('email')} />
-        {form.formState.errors.email && <small className="field-error">{form.formState.errors.email.message}</small>}
-      </label>
-      <button className="button button-danger login-submit" disabled={form.formState.isSubmitting}>Send verification link</button>
-    </form>
-    <p className="login-foot"><Link to="/login">Back to sign in</Link></p>
-  </section></main>
-}
 
 export function PasswordResetCompletePage() {
   const [searchParams] = useSearchParams()
@@ -125,28 +94,4 @@ export function PasswordResetCompletePage() {
   </section></main>
 }
 
-export function EmailVerificationPage() {
-  const [searchParams] = useSearchParams()
-  const token = searchParams.get('token') ?? ''
-  const started = useRef(false)
-  const [message, setMessage] = useState('Verifying your email…')
-  const [error, setError] = useState('')
 
-  useEffect(() => {
-    if (started.current) return
-    started.current = true
-    if (!token) return
-    void api.verifyEmail(token).then(() => {
-      setMessage('Email verified successfully. You can now sign in.')
-    }).catch((cause: unknown) => {
-      setError(cause instanceof ApiError ? cause.message : 'Email verification failed. Ask your administrator to resend the link.')
-    })
-  }, [token])
-
-  return <main className="login-page"><section className="login-card">
-    <p className="eyebrow">Email verification</p><h1>Confirm your email.</h1>
-    {!token ? <ErrorBanner message="This verification link is incomplete. Ask your administrator to resend it." />
-      : error ? <ErrorBanner message={error} /> : <p role="status" className="success-banner">{message}</p>}
-    <p className="login-foot"><Link to="/login">Go to sign in</Link></p>
-  </section></main>
-}

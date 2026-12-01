@@ -40,6 +40,10 @@ public class User {
     private UserRole role;
 
     @Enumerated(EnumType.STRING)
+    @Column(name = "requested_role")
+    private UserRole requestedRole;
+
+    @Enumerated(EnumType.STRING)
     @Column(nullable=false)
     private UserStatus status;
 
@@ -105,6 +109,14 @@ public class User {
 
     public void setRole(UserRole role) {
         this.role = role;
+    }
+
+    public UserRole getRequestedRole() {
+        return requestedRole;
+    }
+
+    public void setRequestedRole(UserRole requestedRole) {
+        this.requestedRole = requestedRole;
     }
 
     public UserStatus getStatus() {

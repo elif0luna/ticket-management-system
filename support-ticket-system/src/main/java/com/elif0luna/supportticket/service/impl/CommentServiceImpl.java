@@ -84,7 +84,7 @@ public class CommentServiceImpl implements CommentService {
     private Ticket findAccessibleTicket(Long id, CurrentUser actor) {
         return switch (actor.role()) {
             case ADMIN -> findTicketOrThrow(id);
-            case EMPLOYEE -> ticketRepository.findByIdAndCreatedById(id, actor.id())
+            case EMPLOYEE -> ticketRepository.findByIdVisibleToEmployee(id, actor.id())
                     .orElseThrow(() -> new ResourceNotFoundException("Ticket not found."));
             case SUPPORT -> ticketRepository.findByIdAndAssignedToId(id, actor.id())
                     .orElseThrow(() -> new ResourceNotFoundException("Ticket not found."));

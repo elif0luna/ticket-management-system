@@ -96,7 +96,9 @@ export function TicketDetailPage() {
   if (ticketQuery.isError) return <div className="page-stack"><Link className="back-link" to="/tickets"><ArrowLeft size={16} />Back to tickets</Link><ErrorBanner message={ticketQuery.error instanceof Error ? ticketQuery.error.message : 'Ticket could not be loaded.'} /></div>
   if (!ticket) return <ErrorBanner message="This ticket could not be found." />
 
-  const supportUsers = usersQuery.data?.filter((item) => item.role === 'SUPPORT' && item.status === 'ACTIVE') ?? []
+  const assignableUsers = usersQuery.data?.filter(
+    (item) => (item.role === 'SUPPORT' || item.role === 'EMPLOYEE') && item.status === 'ACTIVE',
+  ) ?? []
   const visibleFilters: ActivityFilter[] = isEmployee ? ['ALL', 'PUBLIC'] : ['ALL', 'PUBLIC', 'INTERNAL']
 
   async function copyLink() {
@@ -180,8 +182,8 @@ export function TicketDetailPage() {
           {Object.entries(statusLabel).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
         </select></label>
         <div className="detail-field"><span>Assignee</span>
-          {usersQuery.isLoading ? <Skeleton rows={1} /> : <select value={ticket.assignedToId ?? ''} disabled={assignTicket.isPending || usersQuery.isError || isEmployee} onChange={(event) => { if (event.target.value) assignTicket.mutate(Number(event.target.value)) }}>
-            <option value="">Unassigned</option>{supportUsers.map((support) => <option value={support.id} key={support.id}>{support.firstName} {support.lastName}</option>)}
+          {usersQuery.isLoading ? <Skeleton rows={1} /> : <select value={ticket.assignedToId ?? ''} disabled={assignTicket.isPending || usersQuery.isError || isEmployee || ticket.status === 'CLOSED' || ticket.status === 'CANCELLED'} onChange={(event) => { if (event.target.value) assignTicket.mutate(Number(event.target.value)) }}>
+            <option value="">Unassigned</option>{assignableUsers.map((assignee) => <option value={assignee.id} key={assignee.id}>{assignee.firstName} {assignee.lastName} ({assignee.role === 'SUPPORT' ? 'Support' : 'Employee'})</option>)}
           </select>}
           {user?.role === 'SUPPORT' && <button className="text-button assign-self" onClick={() => assignTicket.mutate(user.id)}>Assign to me</button>}
         </div>

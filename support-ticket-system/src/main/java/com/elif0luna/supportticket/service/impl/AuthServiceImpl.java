@@ -45,7 +45,6 @@ import com.elif0luna.supportticket.session.repository.UserSessionRepository;
 public class AuthServiceImpl implements AuthService {
     private static final Logger logger = LoggerFactory.getLogger(AuthServiceImpl.class);
     private static final Duration PASSWORD_RESET_LIFETIME = Duration.ofMinutes(15);
-    private static final Duration EMAIL_VERIFICATION_LIFETIME = Duration.ofHours(24);
 
     private final AuthenticationManager authenticationManager;
     private final JwtService jwtService;
@@ -76,7 +75,7 @@ public class AuthServiceImpl implements AuthService {
         this.userSessionRepository = userSessionRepository;
         this.refreshTokenRepository = refreshTokenRepository;
         this.accountTokenService = accountTokenService;
-        this.emailDeliveryService = emailDeliveryService;
+            this.emailDeliveryService = emailDeliveryService;
         this.passwordEncoder = passwordEncoder;
         this.userMapper = userMapper;
         this.currentUserProvider = currentUserProvider;
@@ -202,26 +201,6 @@ public class AuthServiceImpl implements AuthService {
         logger.info("AUTH_PASSWORD_RESET userId={}", user.getId());
     }
 
-    @Override
-    @Transactional
-    public void requestEmailVerification(String emailAddress) {
-        userRepository.findByEmailIgnoreCase(normalizeEmail(emailAddress))
-                .filter(user -> user.getStatus() == UserStatus.ACTIVE && !user.isEmailVerified())
-                .ifPresent(user -> {
-                    String token = accountTokenService.issue(user, AccountTokenPurpose.EMAIL_VERIFICATION, EMAIL_VERIFICATION_LIFETIME);
-                    emailDeliveryService.sendEmailVerification(user, token);
-                });
-    }
-
-    @Override
-    @Transactional
-    public void verifyEmail(String rawToken) {
-        AccountToken token = accountTokenService.consume(rawToken, AccountTokenPurpose.EMAIL_VERIFICATION);
-        User user = token.getUser();
-        user.setEmailVerified(true);
-        userRepository.save(user);
-        logger.info("AUTH_EMAIL_VERIFIED userId={}", user.getId());
-    }
 
     @Override
     @Transactional(readOnly = true)

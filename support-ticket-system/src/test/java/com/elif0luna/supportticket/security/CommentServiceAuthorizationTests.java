@@ -45,7 +45,7 @@ class CommentServiceAuthorizationTests {
     @Test
     void employeeCannotReadAnotherUsersTicketComments() {
         when(currentUserProvider.get()).thenReturn(new CurrentUser(41L, UserRole.EMPLOYEE, UUID.randomUUID()));
-        when(tickets.findByIdAndCreatedById(99L, 41L)).thenReturn(Optional.empty());
+        when(tickets.findByIdVisibleToEmployee(99L, 41L)).thenReturn(Optional.empty());
 
         assertThrows(ResourceNotFoundException.class, () -> service.getCommentsByTicketId(99L));
 
@@ -62,7 +62,7 @@ class CommentServiceAuthorizationTests {
         request.setCommentVisibility(CommentVisibility.INTERNAL);
 
         when(currentUserProvider.get()).thenReturn(employee);
-        when(tickets.findByIdAndCreatedById(7L, 41L)).thenReturn(Optional.of(new Ticket()));
+        when(tickets.findByIdVisibleToEmployee(7L, 41L)).thenReturn(Optional.of(new Ticket()));
         when(users.findById(41L)).thenReturn(Optional.of(user));
 
         assertThrows(InvalidCommentVisibilityException.class, () -> service.addComment(7L, request));

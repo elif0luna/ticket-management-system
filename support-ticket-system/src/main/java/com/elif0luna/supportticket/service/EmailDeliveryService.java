@@ -34,37 +34,17 @@ public class EmailDeliveryService {
                         + "\n\nIf you did not request this, you can ignore this email.");
     }
 
-    public void sendEmailVerification(User user, String token) {
-        send(user, "Verify your support desk email",
-                "Verify your email address within 24 hours:\n"
-                        + frontendUrl + "/verify-email?token=" + token
-                        + "\n\nIf you did not expect this message, contact your workspace administrator.");
-    }
-
-    public void sendUserInvitation(String email, String firstName, String token) {
-        send(email, "You are invited to Kindred Support Desk",
-                "Hello " + firstName + ",\n\n"
-                        + "An administrator invited you to join the support desk. "
-                        + "Use this link within 48 hours to set your password and create your account:\n"
-                        + frontendUrl + "/register?token=" + token
-                        + "\n\nIf you did not expect this invitation, contact your workspace administrator.");
-    }
-
     private void send(User user, String subject, String body) {
-        send(user.getEmail(), subject, body);
-    }
-
-    private void send(String recipient, String subject, String body) {
         SimpleMailMessage message = new SimpleMailMessage();
         message.setFrom(sender);
-        message.setTo(recipient);
+        message.setTo(user.getEmail());
         message.setSubject(subject);
         message.setText(body);
         try {
             mailSender.send(message);
         } catch (MailException exception) {
-            logger.error("AUTH_EMAIL_DELIVERY_FAILED");
-            throw new EmailDeliveryException();
+            logger.error("AUTH_EMAIL_DELIVERY_FAILED userId={} failureType={}", user.getId(), exception.getClass().getSimpleName());
+            throw new EmailDeliveryException(exception);
         }
     }
 }

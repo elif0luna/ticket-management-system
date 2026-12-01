@@ -21,11 +21,14 @@ import com.elif0luna.supportticket.dto.user.UserResponse;
 import com.elif0luna.supportticket.model.User;
 import com.elif0luna.supportticket.dto.user.UpdateUserRequest;
 import com.elif0luna.supportticket.dto.user.UpdateUserStatusRequest;
+import com.elif0luna.supportticket.dto.user.ReviewUserRoleRequest;
+import com.elif0luna.supportticket.dto.auth.RegisterRequest;
 import com.elif0luna.supportticket.service.UserService;
 import com.elif0luna.supportticket.repository.UserRepository;
 import com.elif0luna.supportticket.mapper.UserMapper;
 import com.elif0luna.supportticket.exception.ResourceNotFoundException;
 import com.elif0luna.supportticket.exception.UserAlreadyExistsException;
+import com.elif0luna.supportticket.session.TokenHash;
 
 @Service
 public class UserServiceImpl implements UserService{
@@ -67,11 +70,39 @@ public class UserServiceImpl implements UserService{
 		User user = userMapper.toEntity(request);
         user.setPassword(passwordEncoder.encode(request.getPassword()));
 		User savedUser = userRepository.save(user);
-        String token = accountTokenService.issue(savedUser, AccountTokenPurpose.EMAIL_VERIFICATION, EMAIL_VERIFICATION_LIFETIME);
-        emailDeliveryService.sendEmailVerification(savedUser, token);
-        logger.info("USER_CREATED userId={} role={} status={} emailVerified=false",
+        logger.info("USER_CREATED userId={} role={} status={}",
                 savedUser.getId(), savedUser.getRole(), savedUser.getStatus());
 		return userMapper.toResponse(savedUser);
+    }
+
+    @Override
+    @Transactional
+    public void register(RegisterRequest request) {
+        if (request.getRole() != UserRole.EMPLOYEE && request.getRole() != UserRole.SUPPORT) {
+            throw new IllegalArgumentException("Choose Employee or Support. Administrator accounts can only be assigned by an admin.");
+        }
+
+        String normalizedEmail = normalizeEmail(request.getEmail());
+        if (userRepository.findByEmailIgnoreCase(normalizedEmail).isPresent()) {
+            throw new UserAlreadyExistsException("An account already exists with this email.");
+        }
+
+        User user = new User();
+        user.setFirstName(request.getFirstName().trim());
+        user.setLastName(request.getLastName().trim());
+        user.setEmail(normalizedEmail);
+        user.setDepartment(request.getDepartment().trim());
+        user.setPassword(passwordEncoder.encode(request.getPassword()));
+        user.setRole(UserRole.EMPLOYEE);
+        user.setRequestedRole(request.getRole() == UserRole.SUPPORT ? UserRole.SUPPORT : null);
+        user.setStatus(UserStatus.ACTIVE);
+        user.setEmailVerified(true);
+
+        User savedUser = userRepository.save(user);
+        logger.info("AUTH_REGISTRATION_CREATED userId={} requestedRole={} status=ACTIVE emailFingerprint={}",
+                savedUser.getId(),
+                savedUser.getRequestedRole() == null ? "EMPLOYEE" : savedUser.getRequestedRole(),
+                TokenHash.sha256(normalizedEmail));
     }
     
     @Override
@@ -99,16 +130,9 @@ public class UserServiceImpl implements UserService{
                 .ifPresent(existing -> { throw new UserAlreadyExistsException("A user already exists with this email."); });
         request.setEmail(normalizedEmail);
 		userMapper.toEntity(user, request);
-        if (!previousEmail.equalsIgnoreCase(normalizedEmail)) {
-            user.setEmailVerified(false);
-        }
 		User updatedUser = userRepository.save(user);
         if (previousRole != updatedUser.getRole() || !previousEmail.equalsIgnoreCase(normalizedEmail)) {
             userSessionRepository.revokeAllForUser(id, Instant.now());
-        }
-        if (!previousEmail.equalsIgnoreCase(normalizedEmail)) {
-            String token = accountTokenService.issue(updatedUser, AccountTokenPurpose.EMAIL_VERIFICATION, EMAIL_VERIFICATION_LIFETIME);
-            emailDeliveryService.sendEmailVerification(updatedUser, token);
         }
         if (previousRole != updatedUser.getRole()) {
             logger.warn("USER_ROLE_CHANGED userId={} oldRole={} newRole={}", id, previousRole, updatedUser.getRole());
@@ -127,6 +151,30 @@ public class UserServiceImpl implements UserService{
             logger.warn("USER_STATUS_CHANGED userId={} oldStatus={} newStatus={}", id, previousStatus, updatedUser.getStatus());
         }
 		return userMapper.toResponse(updatedUser);
+    }
+
+    @Override
+    @Transactional
+    public UserResponse reviewRoleRequest(Long id, ReviewUserRoleRequest request) {
+        User user = findUserOrThrow(id);
+        UserRole requestedRole = user.getRequestedRole();
+        if (requestedRole != UserRole.SUPPORT) {
+            throw new IllegalArgumentException("This user has no pending Support role request.");
+        }
+
+        if (Boolean.TRUE.equals(request.getApproved())) {
+            if (user.getStatus() != UserStatus.ACTIVE) {
+                throw new IllegalArgumentException("Activate the user's account before approving the Support role.");
+            }
+            user.setRole(UserRole.SUPPORT);
+            userSessionRepository.revokeAllForUser(id, Instant.now());
+            logger.warn("USER_ROLE_REQUEST_APPROVED userId={} requestedRole={}", id, requestedRole);
+        } else {
+            logger.info("USER_ROLE_REQUEST_DENIED userId={} requestedRole={}", id, requestedRole);
+        }
+        user.setRequestedRole(null);
+        User updatedUser = userRepository.save(user);
+        return userMapper.toResponse(updatedUser);
     }
 
     private String normalizeEmail(String email) {

@@ -12,7 +12,5 @@ public interface AuthService {
     void logoutAllSessions();
     void requestPasswordReset(String email);
     void completePasswordReset(String token, String newPassword);
-    void requestEmailVerification(String email);
-    void verifyEmail(String token);
     UserResponse currentUser();
 }

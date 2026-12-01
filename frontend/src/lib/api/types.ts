@@ -47,6 +47,7 @@ export type User = {
   lastName: string
   email: string
   role: UserRole
+  requestedRole: UserRole | null
   status: UserStatus
   emailVerified: boolean
   department: string
@@ -112,21 +113,13 @@ export type CreateUserRequest = {
   status: UserStatus
 }
 
-export type CreateUserInvitationRequest = {
+export type RegisterRequest = {
   firstName: string
   lastName: string
   email: string
-  role: UserRole
+  password: string
   department: string
-}
-
-export type InvitationDetails = {
-  firstName: string
-  lastName: string
-  email: string
-  department: string
-  role: UserRole
-  expiresAt: string
+  role: 'EMPLOYEE' | 'SUPPORT'
 }
 
 export type UpdateUserRequest = {
@@ -138,6 +131,7 @@ export type UpdateUserRequest = {
 }
 
 export type UpdateUserStatusRequest = { status: UserStatus }
+export type ReviewUserRoleRequest = { approved: boolean }
 
 export type SessionUser = {
   id: number

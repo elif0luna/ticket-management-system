@@ -123,7 +123,7 @@ export function TicketsPage() {
         <option value="">All categories</option>{categoriesQuery.data?.map((item) => <option value={item.id} key={item.id}>{item.name}</option>)}
       </select></label>
       <label className="filter-control"><span>Assignee</span><select value={params.get('assignee') ?? ''} onChange={(event) => changeFilter('assignee', event.target.value)}>
-        <option value="">Anyone</option><option value="none">Unassigned</option>{usersQuery.data?.filter((item) => item.role === 'SUPPORT').map((item) => <option value={item.id} key={item.id}>{item.firstName} {item.lastName}</option>)}
+        <option value="">Anyone</option><option value="none">Unassigned</option>{usersQuery.data?.filter((item) => item.role === 'SUPPORT' || item.role === 'EMPLOYEE').map((item) => <option value={item.id} key={item.id}>{item.firstName} {item.lastName}</option>)}
       </select></label>
       <label className="filter-control"><span>Reporter</span><select value={params.get('reporter') ?? ''} onChange={(event) => changeFilter('reporter', event.target.value)}>
         <option value="">Anyone</option>{usersQuery.data?.map((item) => <option value={item.id} key={item.id}>{item.firstName} {item.lastName}</option>)}
@@ -137,7 +137,7 @@ export function TicketsPage() {
       <select id="bulk-assignee" defaultValue="" disabled={updateMany.isPending || usersQuery.isLoading} onChange={(event) => {
         if (event.target.value) updateMany.mutate({ ids: selected, action: { assignTo: Number(event.target.value) } })
         event.target.value = ''
-      }}><option value="">Assign to…</option>{usersQuery.data?.filter((person) => person.role === 'SUPPORT' && person.status === 'ACTIVE').map((person) => <option value={person.id} key={person.id}>{person.firstName} {person.lastName}</option>)}</select>
+      }}><option value="">Assign to…</option>{usersQuery.data?.filter((person) => (person.role === 'SUPPORT' || person.role === 'EMPLOYEE') && person.status === 'ACTIVE').map((person) => <option value={person.id} key={person.id}>{person.firstName} {person.lastName} ({person.role === 'SUPPORT' ? 'Support' : 'Employee'})</option>)}</select>
       <label className="sr-only" htmlFor="bulk-status">Change selected status</label>
       <select id="bulk-status" defaultValue="" disabled={updateMany.isPending} onChange={(event) => {
         if (event.target.value) updateMany.mutate({ ids: selected, action: { status: event.target.value as TicketStatus } })
